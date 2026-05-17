@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend CRUD & Upload Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; padding: 50px; text-align: center; }
+        .form-container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); display: inline-block; margin: 10px; vertical-align: top; width: 280px; }
+        input { display: block; width: 90%; padding: 10px; margin: 10px auto; border: 1px solid #ccc; border-radius: 4px; }
+        button { color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
+        .btn-success { background: #28a745; }
+        .btn-danger { background: #dc3545; }
+        .btn-info { background: #17a2b8; }
+        .message { margin-top: 15px; font-weight: bold; }
+        #uploadedImage { margin-top: 15px; max-width: 100%; border-radius: 4px; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <h2>PostgreSQL & File Upload Control Panel 📊</h2>
+    
+    <!-- 1. INSERT FORM -->
+    <div class="form-container">
+        <h3>Add New User 👤</h3>
+        <input type="text" id="name" placeholder="Enter Name">
+        <input type="email" id="email" placeholder="Enter Email">
+        <button class="btn-success" onclick="submitData()">Submit User</button>
+        <div id="message" class="message"></div>
+    </div>
+
+    <!-- 2. DELETE FORM -->
+    <div class="form-container" style="background: #fde8e8;">
+        <h3>Delete User 🗑️</h3>
+        <input type="number" id="deleteId" placeholder="Enter User ID">
+        <button class="btn-danger" onclick="deleteData()">Delete User</button>
+        <div id="deleteMessage" class="message"></div>
+    </div>
+
+    <!-- 3. FILE UPLOAD FORM -->
+    <div class="form-container" style="background: #e3f2fd;">
+        <h3>Upload Profile Pic 📸</h3>
+        <input type="file" id="fileInput" accept="image/*">
+        <button class="btn-info" onclick="uploadFile()">Upload Image</button>
+        <div id="uploadMessage" class="message"></div>
+        <!-- 👇 Yahan image display hogi 👇 -->
+        <img id="uploadedImage" src="" alt="Uploaded Photo">
+    </div>
+
+    <script>
+        async function submitData() {
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const messageDiv = document.getElementById('message');
+            if(!name || !email) { alert("Please fill fields!"); return; }
+            try {
+                const response = await fetch('http://localhost:9000/add-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email })
+                });
+                const data = await response.json();
+                messageDiv.innerHTML = data.status === "Success" ? "🎉 Save ho gaya!" : "❌ Error";
+            } catch (e) { messageDiv.innerHTML = "❌ Server error"; }
+        }
+
+        async function deleteData() {
+            const id = document.getElementById('deleteId').value;
+            const deleteMessageDiv = document.getElementById('deleteMessage');
+            if(!id) { alert("Please enter ID!"); return; }
+            try {
+                const response = await fetch(`http://localhost:9000/delete-user/${id}`, { method: 'DELETE' });
+                const data = await response.json();
+                deleteMessageDiv.innerHTML = data.status === "Success" ? `🗑️ ${data.message}` : "❌ Error";
+            } catch (e) { deleteMessageDiv.innerHTML = "❌ Server error"; }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const msgDiv = document.getElementById('uploadMessage');
+            const imgTag = document.getElementById('uploadedImage');
+            
+            if (fileInput.files.length === 0) { alert("Please select a file!"); return; }
+
+            const formData = new FormData();
+            formData.append('profilePic', fileInput.files[0]); 
+
+            try {
+                msgDiv.innerHTML = "Uploading...";
+                msgDiv.style.color = "orange";
+
+                const response = await fetch('http://localhost:9000/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.status === "Success") {
+                    msgDiv.innerHTML = `🎉 ${data.message}`;
+                    msgDiv.style.color = "green";
+                    
+                    // 🔥 Backend se aaye URL ko image tag mein set kar rahe hain
+                    imgTag.src = data.url;
+                    imgTag.style.display = "block"; 
+                } else {
+                    msgDiv.innerHTML = `❌ ${data.message}`;
+                    msgDiv.style.color = "red";
+                }
+            } catch (error) {
+                msgDiv.innerHTML = "❌ Server Error!";
+                msgDiv.style.color = "red";
+            }
+        }
+    </script>
+</body>
+</html>
